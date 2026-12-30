@@ -1,0 +1,10 @@
+--- a/cppflow/optimization_utils.py
++++ b/cppflow/optimization_utils.py
+@@ -829,5 +829,7 @@ def clamp_to_joint_limits(robot: Robot, x: torch.Tensor, verbosity: int = 0) ->
+                 print(f"clamp_to_joint_limits() | joint {i} is above upper limit {u}")
+ 
+     for i, (l, u) in enumerate(robot.actuated_joints_limits):
++        if robot.actuated_joint_types[i] == "continuous":  # no real limit: wrap to [-pi, pi)
++            x[:, i] = torch.remainder(x[:, i] + torch.pi, 2 * torch.pi) - torch.pi
+         x[:, i] = torch.clamp(x[:, i], l, u)
+     return x

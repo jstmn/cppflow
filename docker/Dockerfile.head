@@ -1,0 +1,22 @@
+# CppFlow - image for the current version of this repository (Python 3.10, versions of uv.lock).
+# For the paper's version and Table I use docker/Dockerfile.demo.
+#
+#   docker build -f docker/Dockerfile.head -t cppflow:head .
+#   mkdir -p models            # shared with Dockerfile.demo: the same three networks
+#   docker run --rm --init --gpus all -u $(id -u) -v $PWD/models:/home/demo/.cache/ikflow cppflow:head
+#   ... cppflow:head python scripts/evaluate.py --planner CppFlow --problem=fetch__hello    # any other problem
+FROM python:3.10-slim-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git build-essential libgl1 libglu1-mesa libglib2.0-0 libgomp1 libegl1 && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir uv==0.14.0
+WORKDIR /opt/cppflow
+COPY pyproject.toml uv.lock README.md ./
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy PYTHONUNBUFFERED=1 MPLBACKEND=Agg \
+    PYTHONDONTWRITEBYTECODE=1 HOME=/home/demo
+RUN uv sync --frozen --no-install-project --no-cache
+COPY cppflow cppflow
+COPY scripts scripts
+ENV PATH=/opt/venv/bin:$PATH PYTHONPATH=/opt/cppflow
+RUN useradd -m demo && mkdir -p /home/demo/.cache/ikflow /home/demo/.cache/jrl && chmod -R 777 /home/demo
+USER demo
+CMD ["python", "scripts/evaluate.py", "--planner", "CppFlow", "--problem=panda__1cube"]

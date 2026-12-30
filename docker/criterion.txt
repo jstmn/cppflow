@@ -1,0 +1,32 @@
+CppFlow (ICRA 2024) - pass criterion, written 2026-12-28 before any run.
+
+Target: Table I, "cppflow - ours" rows, 13 problems x 10 runs, authors' commit 2b6ad30 and
+settings of scripts/benchmark.py (K=175, rerun options on), authors' networks, inference only.
+
+Judged, per problem
+ A. planning success rate, 50 s max. Paper: 100 % on all 13.
+    A run succeeds if a trajectory found within 50 s (the authors' own timer, which excludes
+    logging) is valid by the INDEPENDENT check below. Match: at least 9 of 10 runs.
+ B. trajectory length, 50 s max (mean over the successful runs of the latest valid trajectory).
+    Match: revolute length not more than 10 % above the paper; for Fetch.Full also the prismatic
+    length not more than 20 % (or 0.10 m, whichever is larger) above the paper.
+    Values lower than the paper by more than the same margin count as a match but are named.
+
+Independent check (own code, no cppflow/jrl/klampt functions): forward kinematics from the URDF,
+ position error < 0.1 mm (paper's text and code; Table I caption says 1 mm, also reported) and
+ rotation error < 0.1 deg at every waypoint, URDF joint limits, change between waypoints < 7 deg / 2 cm
+ (wrap-around allowed only for continuous joints), no collision between the robot's collision geometry
+ and the box obstacles, self collisions as far as the geometry allows. Numerical slack: 0.001 mm / 0.001 deg.
+
+Only reported, not judged: time to valid solution, initial solution time, both 2.5 s columns.
+ The paper used an RTX 4090; here a Quadro P3000, 10 to 20 times slower.
+ The 50 s limit is NOT extended for the slower GPU, so A and B are harder here than in the paper.
+ The commit has TMAX = 10 s for the optimiser with "TMAX = 60" commented out beside it; the 50 s column
+ needs the longer one, so TMAX = 60 is used. What the same runs had after 10 s is reported too.
+
+Result
+ success:        A matches on all 13 and B on at least 11 of 13.
+ partial:        the benchmark runs, but less than that, with A matching on at least 7 of 13.
+ failed:         A matches on fewer than 7 of 13 for reasons in the code.
+ not_replicable: networks, robot models or problem files cannot be obtained.
+Torm and Stampede rows are other people's planners: not run, not judged.
