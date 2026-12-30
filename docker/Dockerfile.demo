@@ -1,0 +1,35 @@
+# CppFlow (ICRA 2024) - replication image for the paper's commit 2b6ad30 (README: "Recreate the results from the paper").
+# It downloads that version and its pinned jrl and ikflow; the files of this checkout are NOT used, because the current
+# version is a later rewrite. For the current version see docker/Dockerfile.head.
+#
+#   docker build -f docker/Dockerfile.demo -t cppflow:demo docker
+#   mkdir -p models out        # IKFlow networks (3 x about 200 MB) are downloaded into models/ on first use
+#   docker run --rm --init --gpus all -u $(id -u) -v $PWD/models:/home/demo/.cache/ikflow -v $PWD/out:/out \
+#       cppflow:demo                          # demo: panda__1cube, 2 runs, then the independent check
+#   ... cppflow:demo bash /demo/run_all.sh    # Table I: 13 problems x 10 runs, resumable (about 5 hours or more)
+# Needs an NVIDIA GPU with about 6 GB.
+FROM python:3.8.19-slim-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        curl libgl1 libglu1-mesa libglib2.0-0 libgomp1 libegl1 && rm -rf /var/lib/apt/lists/*
+# versions of the authors' poetry.lock
+RUN pip install --no-cache-dir torch==2.3.0 numpy==1.24.4
+RUN pip install --no-cache-dir scipy==1.10.1 klampt==0.9.1.post5 warp-lang==0.10.1 meshcat==0.3.2 \
+        more-itertools==9.1.0 tqdm==4.66.4 FrEIA==0.2 matplotlib==3.7.0 psutil==5.9.8 pandas==1.5.3 \
+        tabulate==0.9.0 pyyaml==6.0.1 poetry-core==1.9.0 \
+        trimesh==4.4.1 python-fcl==0.7.0.6 pycollada==0.8
+RUN set -e; mkdir -p /opt/src; cd /opt/src; \
+    for r in jrl:590234f0f5275a4568a1b0b779b9e36536d5789d \
+             ikflow:36d0bcded760d19320a4fe0f051532a6cb5f2816 \
+             cppflow:2b6ad3097ad06af17e8d7eacdff78bbc98a1c3be; do \
+        n="${r%%:*}"; mkdir -p "$n"; \
+        curl -sSfL --retry 5 -o "$n.tgz" "https://codeload.github.com/jstmn/$n/tar.gz/${r##*:}"; \
+        tar xzf "$n.tgz" -C "$n" --strip-components=1; rm "$n.tgz"; \
+    done
+ENV PYTHONPATH=/opt/src/cppflow:/opt/src/ikflow:/opt/src/jrl PYTHONUNBUFFERED=1 MPLBACKEND=Agg \
+    HOME=/home/demo OUT_DIR=/out PYTHONDONTWRITEBYTECODE=1
+COPY run_benchmark.py check_paths.py summarize.py run_all.sh run_demo.sh criterion.txt /demo/
+RUN useradd -m demo && mkdir -p /home/demo/.cache/ikflow /home/demo/.cache/jrl /out \
+    && chmod -R 777 /home/demo /out
+USER demo
+WORKDIR /demo
+CMD ["bash", "/demo/run_demo.sh"]
